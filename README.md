@@ -1,0 +1,1 @@
+Alhawy Android app releases. Download the latest APK from Releases.
