@@ -1,0 +1,5 @@
+{
+  "site_url": "https://hawy.up.railway.app/",
+  "updated": "2026-12-08",
+  "note": "The Alhawy Android app reads this file at startup. Change site_url to move the app to another server without publishing a new APK."
+}
