@@ -1,0 +1,32 @@
+name: client config
+
+# The client list the app asks YouTube with, refreshed from NewPipeExtractor's published constants.
+# Data only: the file this writes is a list of names, versions and ids. Nothing from that project's
+# code is copied, compiled or translated.
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: refresh the client list
+        run: python3 tools/refresh_client_config.py
+      - name: commit when it changed
+        run: |
+          if [ -z "$(git status --porcelain client-config.json)" ]; then
+            echo "no change"; exit 0
+          fi
+          git config user.name "alhawy-config-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add client-config.json
+          git commit -m "client config: refreshed from the published constants"
+          git push
+      - name: ask YouTube for one ordinary video
+        run: python3 tools/daily_probe.py
