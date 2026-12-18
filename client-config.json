@@ -1,0 +1,16 @@
+{
+  "clients": [
+    {
+      "name": "VISIONOS",
+      "version": "1.04",
+      "clientId": "101"
+    },
+    {
+      "name": "WEB_MUSIC_ANALYTICS",
+      "version": "2.0",
+      "clientId": "31"
+    }
+  ],
+  "min_app_code": 0,
+  "generated_by": "tools/refresh_client_config.py from NewPipeExtractor constants (data only)"
+}
