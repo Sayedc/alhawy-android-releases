@@ -16,6 +16,10 @@ on:
         description: Branch of Sayedc/alhawy-downloader to build
         required: false
         default: 'release-60214'
+      stages:
+        description: Stage numbers to run, comma separated. Empty runs all twenty; a partial run never publishes.
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -102,7 +106,7 @@ jobs:
           profile: pixel_5
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: bash .github/scripts/emulator-stages.sh apk
+          script: bash .github/scripts/emulator-stages.sh apk "${{ inputs.stages }}"
       - name: Keep every screenshot and log
         if: always()
         uses: actions/upload-artifact@v4
@@ -114,6 +118,8 @@ jobs:
 
   publish:
     needs: emulator
+    # Only a run that exercised all twenty stages may publish. A partial run is for iterating.
+    if: ${{ inputs.stages == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
