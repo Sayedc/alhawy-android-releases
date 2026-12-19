@@ -1,0 +1,135 @@
+name: Alhawy build and emulator run
+
+# Nothing of the app lives here. This repository holds the app's releases and this one workflow,
+# which borrows the source from the private repository, builds it, runs it on an Android emulator,
+# photographs twenty screens, and only then publishes a pre-release. A public repository's runner
+# minutes are not metered, which is why the build runs here and not in the private repository.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: Build number
+        required: false
+        default: '60224'
+      source_ref:
+        description: Branch of Sayedc/alhawy-downloader to build
+        required: false
+        default: 'release-60214'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alhawy-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Read the private source at the chosen branch
+        uses: actions/checkout@v4
+        with:
+          repository: Sayedc/alhawy-downloader
+          ref: ${{ inputs.source_ref || 'release-60214' }}
+          token: ${{ secrets.ALHAWY_PRIVATE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Install the pinned Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build the measuring debug APK
+        working-directory: android-app
+        env:
+          BUILD: ${{ inputs.version_code || '60224' }}
+        run: |
+          gradle --no-daemon :native:testDebugUnitTest :native:assembleDebug -PalhawyTest=true -PappVersionCode="$BUILD"
+      - name: Hash the APK
+        run: |
+          sha256sum android-app/native/build/outputs/apk/debug/*.apk | tee apk-sha.txt
+          stat -c '%n %s bytes' android-app/native/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alhawy-${{ inputs.version_code || '60224' }}
+          path: |
+            android-app/native/build/outputs/apk/debug/*.apk
+            apk-sha.txt
+          retention-days: 7
+          if-no-files-found: error
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Read the private source again for its stage script
+        uses: actions/checkout@v4
+        with:
+          repository: Sayedc/alhawy-downloader
+          ref: ${{ inputs.source_ref || 'release-60214' }}
+          token: ${{ secrets.ALHAWY_PRIVATE_TOKEN }}
+          persist-credentials: false
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/download-artifact@v4
+        with:
+          name: alhawy-${{ inputs.version_code || '60224' }}
+          path: apk
+      - name: The APK under test
+        run: ls -l apk && sha256sum apk/*.apk && stat -c '%n %s bytes' apk/*.apk
+      - name: Run the app and photograph twenty screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash .github/scripts/emulator-stages.sh apk
+      - name: Keep every screenshot and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-run
+          path: emulator-run/
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    needs: emulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: alhawy-${{ inputs.version_code || '60224' }}
+          path: apk
+      - name: Name the file the way the release wants it
+        run: |
+          cp apk/*.apk "alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
+          sha256sum "alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
+          stat -c '%n %s bytes' "alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "test-2026-12-20-${{ inputs.version_code || '60224' }}" \
+            "alhawy-${{ inputs.version_code || '60224' }}-debug.apk" \
+            --repo "$GITHUB_REPOSITORY" --prerelease \
+            --title "test 2026-12-20 ${{ inputs.version_code || '60224' }}" \
+            --notes "Built from Sayedc/alhawy-downloader@${{ inputs.source_ref || 'release-60214' }} after the emulator run passed twenty screens."
