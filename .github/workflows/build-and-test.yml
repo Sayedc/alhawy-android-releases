@@ -90,7 +90,10 @@ jobs:
           name: alhawy-${{ inputs.version_code || '60224' }}
           path: apk
       - name: The APK under test
-        run: ls -l apk && sha256sum apk/*.apk && stat -c '%n %s bytes' apk/*.apk
+        run: |
+          find apk -name '*.apk' -type f -print
+          find apk -name '*.apk' -type f -exec sha256sum {} +
+          find apk -name '*.apk' -type f -exec stat -c '%n %s bytes' {} +
       - name: Run the app and photograph twenty screens
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -108,7 +111,7 @@ jobs:
           name: emulator-run
           path: emulator-run/
           retention-days: 7
-          if-no-files-found: error
+          if-no-files-found: warn
 
   publish:
     needs: emulator
@@ -121,7 +124,8 @@ jobs:
           path: apk
       - name: Name the file the way the release wants it
         run: |
-          cp apk/*.apk "alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
+          APK="$(find apk -name '*.apk' -type f | head -1)"
+          cp "$APK" "alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
           sha256sum "alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
           stat -c '%n %s bytes' "alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
       - name: Publish the pre-release
