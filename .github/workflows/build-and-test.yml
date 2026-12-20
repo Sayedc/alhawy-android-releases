@@ -150,8 +150,15 @@ jobs:
           NOTES="Built from Sayedc/alhawy-downloader@${{ inputs.source_ref || 'release-60214' }}."
           NOTES="$NOTES"$'\n\n'"sha256: $SUM"
           NOTES="$NOTES"$'\n\n'"The app was installed and driven on an Android emulator before this file was published, and every stage of the run photographed its screen. Stages the CI address cannot exercise are listed as CANNOT BE VERIFIED HERE in the run log with the refusal line quoted; those are for a real phone to confirm."
-          gh release create "test-2026-12-20-${{ inputs.version_code || '60224' }}" \
-            "alhawy-${{ inputs.version_code || '60224' }}-debug.apk" \
-            --repo "$GITHUB_REPOSITORY" --prerelease \
-            --title "test 2026-12-20 ${{ inputs.version_code || '60224' }}" \
-            --notes "$NOTES"
+          TAG="test-2026-12-20-${{ inputs.version_code || '60224' }}"
+          FILE="alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
+          # A release for this build may already exist - published by hand while a run was still
+          # finishing - so the same command replaces its file instead of failing on the tag.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$FILE" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$FILE" --repo "$GITHUB_REPOSITORY" --prerelease \
+              --title "test 2026-12-20 ${{ inputs.version_code || '60224' }}" \
+              --notes "$NOTES"
+          fi
