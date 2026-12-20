@@ -52,6 +52,22 @@ jobs:
           gradle-version: '8.9'
       - name: Install the pinned Android SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      # The test key. Without this the runner's own debug keystore is generated fresh on every job,
+      # so every build carries a different certificate and Android refuses to install it over the
+      # one before it - "app not installed", with nothing said. The key comes from a secret and is
+      # the same on every run, so a new test build installs straight over the last one.
+      - name: Use the project's own test key
+        env:
+          KEY_B64: ${{ secrets.ALHAWY_DEBUG_KEYSTORE }}
+        run: |
+          if [ -z "$KEY_B64" ]; then
+            echo "ALHAWY_DEBUG_KEYSTORE is empty: a build signed with a fresh key cannot be installed over the last one"
+            exit 1
+          fi
+          mkdir -p "$HOME/.android"
+          printf '%s' "$KEY_B64" | base64 -d > "$HOME/.android/debug.keystore"
+          test -s "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android 2>/dev/null | grep -E 'androiddebugkey|SHA256' || true
       - name: Build the measuring debug APK
         working-directory: android-app
         env:
