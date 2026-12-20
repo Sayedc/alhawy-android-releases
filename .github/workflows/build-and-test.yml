@@ -189,7 +189,11 @@ jobs:
     # Only a run that exercised every stage may publish, or a run asked for by name as build and
     # tests only (`stages=none`). Either way the build and its unit tests must have passed. A
     # partial run is for iterating and never publishes.
-    if: ${{ always() && needs.build.result == 'success' && (needs.emulator.result == 'success' || (inputs.stages == 'none' && needs.emulator.result == 'skipped')) }}
+    # The stage list itself is part of the gate. An emulator job that ran one stage still reports
+    # success, so "the emulator passed" alone let a compile check publish three times tonight
+    # (60245, 60246, 60247). Only a full run, or a run asked for by name as build and tests only,
+    # may publish.
+    if: ${{ always() && needs.build.result == 'success' && (inputs.stages == '' || inputs.stages == 'none') && (needs.emulator.result == 'success' || (inputs.stages == 'none' && needs.emulator.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
