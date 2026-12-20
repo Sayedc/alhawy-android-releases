@@ -82,7 +82,12 @@ jobs:
         working-directory: android-app
         env:
           BUILD: ${{ inputs.version_code || '60224' }}
+          # Where the picture tests write: the bar, the sheets and the pages that can be drawn
+          # without a player are photographed here, because a runner's address is refused by the
+          # source and a playing screen cannot be photographed on it.
+          ALHAWY_SHOTS: ${{ runner.temp }}/shots
         run: |
+          mkdir -p "$ALHAWY_SHOTS"
           # Robolectric fetches its Android runtime jar from Maven Central at test time, and a refused
           # fetch fails fifty tests at once with an AssertionError inside MavenArtifactFetcher. That is
           # the download, not the code, so the same command is tried once more before the run is lost.
@@ -93,6 +98,14 @@ jobs:
           echo "first attempt failed; waiting, then running the same tests once more"
           sleep 30
           gradle --no-daemon :native:testDebugUnitTest :native:assembleDebug -PalhawyTest=true -PappVersionCode="$BUILD"
+      - name: Keep the pictures the tests drew
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ inputs.version_code || '60224' }}
+          path: ${{ runner.temp }}/shots
+          retention-days: 7
+          if-no-files-found: warn
       - name: Hash the APK
         run: |
           sha256sum android-app/native/build/outputs/apk/debug/*.apk | tee apk-sha.txt
