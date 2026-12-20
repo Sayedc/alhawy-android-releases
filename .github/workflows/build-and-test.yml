@@ -78,6 +78,19 @@ jobs:
             echo "ALHAWY_DEBUG_KEY_ALIAS=androiddebugkey"
             echo "ALHAWY_DEBUG_KEY_PASSWORD=android"
           } >> "$GITHUB_ENV"
+      # Robolectric downloads its Android runtime jar from Maven Central at test time, and a
+      # refused fetch fails fifty tests at once with an IOException inside MavenArtifactFetcher -
+      # that is the download, not the app. Keeping the jars between runs means the build only
+      # pays that download once instead of on every attempt.
+      - name: Keep Robolectric's runtime jars between runs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.m2/repository/org/robolectric
+            ~/.cache/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('android-app/native/build.gradle') }}
+          restore-keys: robolectric-${{ runner.os }}-
+
       - name: Build the measuring debug APK
         working-directory: android-app
         env:
