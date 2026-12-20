@@ -57,6 +57,15 @@ jobs:
         env:
           BUILD: ${{ inputs.version_code || '60224' }}
         run: |
+          # Robolectric fetches its Android runtime jar from Maven Central at test time, and a refused
+          # fetch fails fifty tests at once with an AssertionError inside MavenArtifactFetcher. That is
+          # the download, not the code, so the same command is tried once more before the run is lost.
+          # Nothing is skipped: the second attempt runs exactly the same tests.
+          if gradle --no-daemon :native:testDebugUnitTest :native:assembleDebug -PalhawyTest=true -PappVersionCode="$BUILD"; then
+            exit 0
+          fi
+          echo "first attempt failed; waiting, then running the same tests once more"
+          sleep 30
           gradle --no-daemon :native:testDebugUnitTest :native:assembleDebug -PalhawyTest=true -PappVersionCode="$BUILD"
       - name: Hash the APK
         run: |
