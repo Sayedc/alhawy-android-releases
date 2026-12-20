@@ -215,7 +215,7 @@ jobs:
           NOTES="Built from Sayedc/alhawy-downloader@${{ inputs.source_ref || 'release-60214' }}."
           NOTES="$NOTES"$'\n\n'"sha256: $SUM"
           NOTES="$NOTES"$'\n\n'"The app was installed and driven on an Android emulator before this file was published, and every stage of the run photographed its screen. Stages the CI address cannot exercise are listed as CANNOT BE VERIFIED HERE in the run log with the refusal line quoted; those are for a real phone to confirm."
-          TAG="test-2026-12-20-${{ inputs.version_code || '60224' }}"
+          TAG="test-$(date -u +%F)-${{ inputs.version_code || '60224' }}"
           FILE="alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
           # A release for this build may already exist - published by hand while a run was still
           # finishing - so the same command replaces its file instead of failing on the tag.
@@ -227,3 +227,67 @@ jobs:
               --title "test 2026-12-20 ${{ inputs.version_code || '60224' }}" \
               --notes "$NOTES"
           fi
+
+  update:
+    needs: [build, emulator, publish]
+    # The updater is the one path no other stage can reach: it needs a build that is NEWER than the
+    # one running, and that build only exists once this run has published it. So this job runs after
+    # the release, installs the release BEFORE this one, and lets it update itself to this run's
+    # build - the download, the phone's own "install unknown apps" page, the installer sheet, and the
+    # version read back off the device. A full run only: a partial run never publishes, so there is
+    # nothing for the old build to find.
+    if: ${{ always() && needs.publish.result == 'success' && inputs.stages == '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Read the private source for the update stage
+        uses: actions/checkout@v4
+        with:
+          repository: Sayedc/alhawy-downloader
+          ref: ${{ inputs.source_ref || 'release-60214' }}
+          token: ${{ secrets.ALHAWY_PRIVATE_TOKEN }}
+          persist-credentials: false
+      - name: The release before this one
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p old
+          CODE="${{ inputs.version_code || '60224' }}"
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" > releases.json
+          PICK="$(jq -r --arg code "$CODE" '
+            [ .[] | select(.draft == false) | select((.tag_name | endswith("-" + $code)) | not)
+              | { tag: .tag_name,
+                  url: ([ .assets[] | select(.name | endswith(".apk")) ][0].browser_download_url) } ]
+            | map(select(.url != null)) | .[0]
+            | "\(.tag)\t\(.url)"' releases.json)"
+          TAG="$(printf '%s' "$PICK" | cut -f1)"
+          URL="$(printf '%s' "$PICK" | cut -f2)"
+          if [ -z "$URL" ] || [ "$URL" = "null" ]; then
+            echo "no published build older than $CODE to update from"; exit 1
+          fi
+          echo "updating from $TAG"
+          curl -sSL -o old/old.apk "$URL"
+          stat -c '%n %s bytes' old/old.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install the older build, let it find this one, and install it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash .github/scripts/update-stage.sh old/old.apk "${{ inputs.version_code || '60224' }}"
+      - name: Keep the screenshots and the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: update-run
+          path: update-run/
+          retention-days: 7
+          if-no-files-found: warn
