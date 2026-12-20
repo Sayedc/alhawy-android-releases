@@ -127,7 +127,7 @@ jobs:
 
   publish:
     needs: emulator
-    # Only a run that exercised all twenty stages may publish. A partial run is for iterating.
+    # Only a run that exercised every stage may publish. A partial run is for iterating.
     if: ${{ inputs.stages == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -146,8 +146,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          SUM="$(sha256sum "alhawy-${{ inputs.version_code || '60224' }}-debug.apk" | cut -d' ' -f1)"
           gh release create "test-2026-12-20-${{ inputs.version_code || '60224' }}" \
             "alhawy-${{ inputs.version_code || '60224' }}-debug.apk" \
             --repo "$GITHUB_REPOSITORY" --prerelease \
             --title "test 2026-12-20 ${{ inputs.version_code || '60224' }}" \
-            --notes "Built from Sayedc/alhawy-downloader@${{ inputs.source_ref || 'release-60214' }} after the emulator run passed twenty screens."
+            --notes "Built from Sayedc/alhawy-downloader@${{ inputs.source_ref || 'release-60214' }}.
+
+sha256: $SUM
+
+The app was installed and driven on an Android emulator before this file was published. Every stage of the run photographed its screen. Stages the CI address cannot exercise (the video platform refuses datacenter addresses for playback) are listed as CANNOT BE VERIFIED HERE in the run log, with the refusal line quoted; those are for a real phone to confirm."
