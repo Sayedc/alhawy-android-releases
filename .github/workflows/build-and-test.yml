@@ -31,7 +31,11 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    # Ten minutes is the normal build. Two runs in a row went past forty and were cut off by this
+    # number, and a cut-off build looks exactly like a cancelled one: emulator and publish skipped,
+    # nothing published, no failure to read. Sixty gives the slow runs room to finish and still
+    # bounds a hung one.
+    timeout-minutes: 60
     steps:
       - name: Read the private source at the chosen branch
         uses: actions/checkout@v4
