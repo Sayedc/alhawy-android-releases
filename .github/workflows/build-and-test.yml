@@ -64,10 +64,20 @@ jobs:
             echo "ALHAWY_DEBUG_KEYSTORE is empty: a build signed with a fresh key cannot be installed over the last one"
             exit 1
           fi
-          mkdir -p "$HOME/.android"
-          printf '%s' "$KEY_B64" | base64 -d > "$HOME/.android/debug.keystore"
-          test -s "$HOME/.android/debug.keystore"
-          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android 2>/dev/null | grep -E 'androiddebugkey|SHA256' || true
+          # Written to a path the workflow names, not to ~/.android: the default debug keystore is
+          # where Android's tools look, and a runner that finds nothing there makes its own - which
+          # is exactly how every build ended up with a different certificate. The gradle file signs
+          # the debug build with the path given here, and fails the build if it is not a key.
+          KEY="$RUNNER_TEMP/alhawy-debug.keystore"
+          printf '%s' "$KEY_B64" | base64 -d > "$KEY"
+          test -s "$KEY"
+          keytool -list -keystore "$KEY" -storepass android 2>/dev/null | grep -E 'androiddebugkey|SHA256' || true
+          {
+            echo "ALHAWY_DEBUG_KEYSTORE=$KEY"
+            echo "ALHAWY_DEBUG_STORE_PASSWORD=android"
+            echo "ALHAWY_DEBUG_KEY_ALIAS=androiddebugkey"
+            echo "ALHAWY_DEBUG_KEY_PASSWORD=android"
+          } >> "$GITHUB_ENV"
       - name: Build the measuring debug APK
         working-directory: android-app
         env:
