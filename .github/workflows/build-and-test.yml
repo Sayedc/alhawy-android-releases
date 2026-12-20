@@ -97,7 +97,7 @@ jobs:
           find apk -name '*.apk' -type f -print
           find apk -name '*.apk' -type f -exec sha256sum {} +
           find apk -name '*.apk' -type f -exec stat -c '%n %s bytes' {} +
-      - name: Run the app and photograph twenty screens
+      - name: Run the app and photograph its screens
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
