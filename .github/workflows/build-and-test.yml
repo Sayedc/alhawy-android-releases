@@ -17,7 +17,7 @@ on:
         required: false
         default: 'release-60214'
       stages:
-        description: Stage numbers to run, comma separated. Empty runs all twenty; a partial run never publishes.
+        description: Stage numbers to run, comma separated. Empty runs every stage and publishes; `none` runs the build and the unit tests only and publishes; a partial run never publishes.
         required: false
         default: ''
 
@@ -121,6 +121,9 @@ jobs:
 
   emulator:
     needs: build
+    # `none` is the build-and-tests-only publish: the compile and the unit tests still have to pass,
+    # and the emulator is the part he asked to skip while he waits for the fix.
+    if: ${{ inputs.stages != 'none' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -165,9 +168,11 @@ jobs:
           if-no-files-found: warn
 
   publish:
-    needs: emulator
-    # Only a run that exercised every stage may publish. A partial run is for iterating.
-    if: ${{ inputs.stages == '' }}
+    needs: [build, emulator]
+    # Only a run that exercised every stage may publish, or a run asked for by name as build and
+    # tests only (`stages=none`). Either way the build and its unit tests must have passed. A
+    # partial run is for iterating and never publishes.
+    if: ${{ always() && needs.build.result == 'success' && (needs.emulator.result == 'success' || (inputs.stages == 'none' && needs.emulator.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
