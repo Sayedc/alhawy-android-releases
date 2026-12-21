@@ -247,15 +247,26 @@ jobs:
           ref: ${{ inputs.source_ref || 'release-60214' }}
           token: ${{ secrets.ALHAWY_PRIVATE_TOKEN }}
           persist-credentials: false
-      - name: The release before this one
+      - name: The old build under test, pinned
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p old
+          # The pair under test is fixed on purpose. 60273 is the first release that carries the
+          # continuation fix - coming back from the phone's install-unknown-apps page and finishing
+          # the install without a second tap on the row - so the updater proves that fix against
+          # every later build. Inferring "the previous release" slides the pair onto whichever build
+          # published last: a failed publish, or a newer prerelease, would silently change what is
+          # being tested and could quietly stop exercising the fix at all.
+          OLD_CODE="60273"
           CODE="${{ inputs.version_code || '60224' }}"
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" > releases.json
-          PICK="$(jq -r --arg code "$CODE" '
-            [ .[] | select(.draft == false) | select((.tag_name | endswith("-" + $code)) | not)
+          if [ "$CODE" = "$OLD_CODE" ]; then
+            echo "this run publishes $CODE, which is the pinned old build: nothing newer to update to"
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > releases.json
+          PICK="$(jq -r --arg code "$OLD_CODE" '
+            [ .[] | select(.draft == false) | select(.tag_name | endswith("-" + $code))
               | { tag: .tag_name,
                   url: ([ .assets[] | select(.name | endswith(".apk")) ][0].browser_download_url) } ]
             | map(select(.url != null)) | .[0]
@@ -263,7 +274,7 @@ jobs:
           TAG="$(printf '%s' "$PICK" | cut -f1)"
           URL="$(printf '%s' "$PICK" | cut -f2)"
           if [ -z "$URL" ] || [ "$URL" = "null" ]; then
-            echo "no published build older than $CODE to update from"; exit 1
+            echo "the pinned old build $OLD_CODE has no published apk to update from"; exit 1
           fi
           echo "updating from $TAG"
           curl -sSL -o old/old.apk "$URL"
