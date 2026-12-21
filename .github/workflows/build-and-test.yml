@@ -112,14 +112,19 @@ jobs:
           # problem is answered by the cache step above and by asking again from a new run, where it
           # is visible, not by hiding it behind a second attempt inside the run that publishes.
           gradle --no-daemon :native:testDebugUnitTest :native:assembleDebug -PalhawyTest=true -PappVersionCode="$BUILD"
-      - name: Keep the pictures the tests drew
+      # This repository is public, and so is every artifact it uploads: a screenshot or a device log
+      # put here is a public download. The pictures the tests draw and the screens the emulator
+      # photographs are evidence for the build, not something to publish, so they go to the private
+      # repository, on their own branch, with the addresses scrubbed. What leaves this repository is
+      # the APK and the release, and nothing else.
+      - name: Keep the pictures the tests drew, in the private repository
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: shots-${{ inputs.version_code || '60224' }}
-          path: ${{ runner.temp }}/shots
-          retention-days: 7
-          if-no-files-found: warn
+        env:
+          TOKEN: ${{ secrets.ALHAWY_PRIVATE_TOKEN }}
+          CODE: ${{ inputs.version_code || '60224' }}
+          SRC: ${{ runner.temp }}/shots
+        run: |
+          bash .github/scripts/keep-evidence.sh shots "$SRC" "$CODE" || true
       - name: Hash the APK
         run: |
           sha256sum android-app/native/build/outputs/apk/debug/*.apk | tee apk-sha.txt
@@ -174,14 +179,13 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: bash .github/scripts/emulator-stages.sh apk "${{ inputs.stages }}"
-      - name: Keep every screenshot and log
+      - name: Keep every screenshot and log, in the private repository
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: emulator-run
-          path: emulator-run/
-          retention-days: 7
-          if-no-files-found: warn
+        env:
+          TOKEN: ${{ secrets.ALHAWY_PRIVATE_TOKEN }}
+          CODE: ${{ inputs.version_code || '60224' }}
+        run: |
+          bash .github/scripts/keep-evidence.sh emulator emulator-run "$CODE" || true
 
   publish:
     needs: [build, emulator]
