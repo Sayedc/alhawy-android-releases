@@ -17,7 +17,7 @@ on:
         required: false
         default: 'release-60214'
       stages:
-        description: Stage numbers to run, comma separated. Empty runs every stage and publishes; `none` runs the build and the unit tests only and publishes; a partial run never publishes.
+        description: Stage numbers to run, comma separated. Empty runs every stage and publishes; `none` compiles the app and runs the unit tests only, and never publishes; a partial run never publishes.
         required: false
         default: ''
 
@@ -191,9 +191,15 @@ jobs:
     # partial run is for iterating and never publishes.
     # The stage list itself is part of the gate. An emulator job that ran one stage still reports
     # success, so "the emulator passed" alone let a compile check publish three times tonight
-    # (60245, 60246, 60247). Only a full run, or a run asked for by name as build and tests only,
-    # may publish.
-    if: ${{ always() && needs.build.result == 'success' && (inputs.stages == '' || inputs.stages == 'none') && (needs.emulator.result == 'success' || (inputs.stages == 'none' && needs.emulator.result == 'skipped')) }}
+    # (60245, 60246, 60247). Only a full run that has passed every stage may publish.
+    #
+    # A build-and-tests-only run (`stages=none`) publishes nothing at all, not even for a moment.
+    # It used to create a pre-release under its own version number, which was higher than the
+    # candidate being tested: for as long as that release existed, every installed copy of the app
+    # that checks GitHub saw a newer version and was offered bytes no stage had touched. Deleting
+    # the release afterwards does not close that window. Compile-and-test runs leave an artifact
+    # and nothing an updater can see.
+    if: ${{ always() && needs.build.result == 'success' && inputs.stages == '' && needs.emulator.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
