@@ -17,7 +17,7 @@ on:
         required: false
         default: 'release-60214'
       stages:
-        description: Stage numbers to run, comma separated. Empty runs every stage and publishes; `none` compiles the app and runs the unit tests only, and never publishes; a partial run never publishes.
+        description: Stage numbers to run, comma separated. Empty runs every stage and publishes; `build` compiles the app, runs the unit tests, and publishes and tags if both are green, with no emulator and no update stage; `none` compiles and runs the unit tests only and never publishes; a partial run never publishes.
         required: false
         default: ''
 
@@ -140,7 +140,9 @@ jobs:
     needs: build
     # `none` is the build-and-tests-only publish: the compile and the unit tests still have to pass,
     # and the emulator is the part he asked to skip while he waits for the fix.
-    if: ${{ inputs.stages != 'none' }}
+    # `none` is the compile-and-test check and `build` is the same check with a release at the end:
+    # neither has anything for an emulator to do.
+    if: ${{ inputs.stages != 'none' && inputs.stages != 'build' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -199,7 +201,11 @@ jobs:
     # that checks GitHub saw a newer version and was offered bytes no stage had touched. Deleting
     # the release afterwards does not close that window. Compile-and-test runs leave an artifact
     # and nothing an updater can see.
-    if: ${{ always() && needs.build.result == 'success' && inputs.stages == '' && needs.emulator.result == 'success' }}
+    # Two ways to publish, and only two. A full run that passed every stage, and a `build` run whose
+    # compile and unit tests passed - the second exists because the emulator stage costs most of an
+    # hour and tells us very little about his phone. A `build` run publishes nothing when the build
+    # job fails, because the build job is where the unit tests run.
+    if: ${{ always() && needs.build.result == 'success' && ((inputs.stages == '' && needs.emulator.result == 'success') || inputs.stages == 'build') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
