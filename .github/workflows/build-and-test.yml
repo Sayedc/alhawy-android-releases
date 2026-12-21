@@ -105,15 +105,12 @@ jobs:
           ALHAWY_SHOTS: ${{ runner.temp }}/shots
         run: |
           mkdir -p "$ALHAWY_SHOTS"
-          # Robolectric fetches its Android runtime jar from Maven Central at test time, and a refused
-          # fetch fails fifty tests at once with an AssertionError inside MavenArtifactFetcher. That is
-          # the download, not the code, so the same command is tried once more before the run is lost.
-          # Nothing is skipped: the second attempt runs exactly the same tests.
-          if gradle --no-daemon :native:testDebugUnitTest :native:assembleDebug -PalhawyTest=true -PappVersionCode="$BUILD"; then
-            exit 0
-          fi
-          echo "first attempt failed; waiting, then running the same tests once more"
-          sleep 30
+          # One attempt, and its verdict stands. There used to be a second attempt after a failure,
+          # added for a Robolectric jar that a refused download could take with it - but a retry on
+          # this command can turn a red test green and publish it, which makes every green build
+          # slightly untrustworthy. A test that is red is a build that does not ship. A download
+          # problem is answered by the cache step above and by asking again from a new run, where it
+          # is visible, not by hiding it behind a second attempt inside the run that publishes.
           gradle --no-daemon :native:testDebugUnitTest :native:assembleDebug -PalhawyTest=true -PappVersionCode="$BUILD"
       - name: Keep the pictures the tests drew
         if: always()
