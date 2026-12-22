@@ -227,7 +227,16 @@ jobs:
           SUM="$(sha256sum "alhawy-${{ inputs.version_code || '60224' }}-debug.apk" | cut -d' ' -f1)"
           NOTES="Built from Sayedc/alhawy-downloader@${{ inputs.source_ref || 'release-60214' }}."
           NOTES="$NOTES"$'\n\n'"sha256: $SUM"
-          NOTES="$NOTES"$'\n\n'"The app was installed and driven on an Android emulator before this file was published, and every stage of the run photographed its screen. Stages the CI address cannot exercise are listed as CANNOT BE VERIFIED HERE in the run log with the refusal line quoted; those are for a real phone to confirm."
+          # What this file was checked by, said exactly. A build-only run compiles and runs the
+          # unit tests and never starts an emulator, so it must not borrow the full run's sentence
+          # about screens being driven and photographed: that sentence in a build-only release is a
+          # lie in the artifact's own description, and a description that lies about what was
+          # checked makes every later claim worth less.
+          if [ "${{ inputs.stages }}" = "build" ]; then
+            NOTES="$NOTES"$'\n\n'"The app was compiled and its unit tests were run before this file was published. No emulator was started for this build, so no screen was driven or photographed for it: what a device does with this file is not claimed here."
+          else
+            NOTES="$NOTES"$'\n\n'"The app was installed and driven on an Android emulator before this file was published, and every stage of the run photographed its screen. Stages the CI address cannot exercise are listed as CANNOT BE VERIFIED HERE in the run log with the refusal line quoted; those are for a real phone to confirm."
+          fi
           TAG="test-$(date -u +%F)-${{ inputs.version_code || '60224' }}"
           FILE="alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
           # A release for this build may already exist - published by hand while a run was still
