@@ -237,7 +237,14 @@ jobs:
           else
             NOTES="$NOTES"$'\n\n'"The app was installed and driven on an Android emulator before this file was published, and every stage of the run photographed its screen. Stages the CI address cannot exercise are listed as CANNOT BE VERIFIED HERE in the run log with the refusal line quoted; those are for a real phone to confirm."
           fi
-          TAG="test-$(date -u +%F)-${{ inputs.version_code || '60224' }}"
+          # A build-only artifact is tagged `build-`, and the app's own update check only takes
+          # `test-` tags: a build that was never driven on a device must not reach him as the next
+          # version through the updater's feed.
+          if [ "${{ inputs.stages }}" = "build" ]; then
+            TAG="build-$(date -u +%F)-${{ inputs.version_code || '60224' }}"
+          else
+            TAG="test-$(date -u +%F)-${{ inputs.version_code || '60224' }}"
+          fi
           FILE="alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
           # A release for this build may already exist - published by hand while a run was still
           # finishing - so the same command replaces its file instead of failing on the tag.
