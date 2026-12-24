@@ -9,6 +9,14 @@
       "name": "WEB_MUSIC_ANALYTICS",
       "version": "2.0",
       "clientId": "31"
+    },
+    {
+      "name": "IOS",
+      "version": "20.10.4"
+    },
+    {
+      "name": "ANDROID_VR",
+      "version": "1.60.19"
     }
   ],
   "min_app_code": 0,

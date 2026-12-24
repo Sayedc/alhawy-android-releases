@@ -78,6 +78,20 @@ def main():
         merged = dict(old)
         merged.update(one)
         by_name[one["name"]] = merged
+    # The routes the app compiles in. The file may reorder them and add others, but it must never be
+    # the reason one of them is missing: on 24 Dec the file named two routes, the app asked exactly
+    # those two, and the iOS client - the one that answers a sampled refusal - was never asked at
+    # all. A floor here means the file can only ever widen what the app asks.
+    FLOOR = [
+        {"name": "VISIONOS", "version": "1.04", "clientId": "101"},
+        {"name": "IOS", "version": "20.10.4"},
+        {"name": "ANDROID_VR", "version": "1.60.19"},
+    ]
+    for one in FLOOR:
+        if one["name"] not in by_name:
+            by_name[one["name"]] = dict(one)
+            print(f"floor: added {one['name']}")
+
     merged_clients = list(by_name.values())
 
     out = dict(current)
