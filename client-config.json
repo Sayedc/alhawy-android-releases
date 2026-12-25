@@ -20,5 +20,8 @@
     }
   ],
   "min_app_code": 0,
-  "generated_by": "tools/refresh_client_config.py from NewPipeExtractor constants (data only)"
+  "generated_by": "tools/refresh_client_config.py from NewPipeExtractor constants (data only)",
+  "vkChannels": [
+    "-214009095"
+  ]
 }
