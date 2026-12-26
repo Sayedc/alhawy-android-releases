@@ -16,6 +16,10 @@ on:
         description: Branch of Sayedc/alhawy-downloader to build
         required: false
         default: 'release-60214'
+      release:
+        description: Sign and publish the release type (shrunk, not debuggable) with the key the test builds carry. Empty means the measuring debug build.
+        required: false
+        default: ''
       stages:
         description: Stage numbers to run, comma separated. Empty runs every stage and publishes; `build` compiles the app, runs the unit tests, and publishes and tags if both are green, with no emulator and no update stage; `none` compiles and runs the unit tests only and never publishes; a partial run never publishes.
         required: false
@@ -111,7 +115,15 @@ jobs:
           # slightly untrustworthy. A test that is red is a build that does not ship. A download
           # problem is answered by the cache step above and by asking again from a new run, where it
           # is visible, not by hiding it behind a second attempt inside the run that publishes.
-          gradle --no-daemon :native:testDebugUnitTest :native:assembleDebug -PalhawyTest=true -PappVersionCode="$BUILD"
+          # The final build is the release type - shrunk, not debuggable - signed with the same key
+          # his test builds carry, so it installs over the app he has (main, 26 Dec). Any other run
+          # keeps the measuring debug build.
+          if [ "${{ inputs.release }}" = "true" ]; then
+            gradle --no-daemon :native:testDebugUnitTest :native:assembleRelease \
+              -PalhawyTest=true -PalhawyMinify=true -PappVersionCode="$BUILD"
+          else
+            gradle --no-daemon :native:testDebugUnitTest :native:assembleDebug -PalhawyTest=true -PappVersionCode="$BUILD"
+          fi
       # This repository is public, and so is every artifact it uploads: a screenshot or a device log
       # put here is a public download. The pictures the tests draw and the screens the emulator
       # photographs are evidence for the build, not something to publish, so they go to the private
@@ -127,13 +139,14 @@ jobs:
           bash .github/scripts/keep-evidence.sh shots "$SRC" "$CODE" || true
       - name: Hash the APK
         run: |
-          sha256sum android-app/native/build/outputs/apk/debug/*.apk | tee apk-sha.txt
-          stat -c '%n %s bytes' android-app/native/build/outputs/apk/debug/*.apk
+          # the release type writes its file under release/, the measuring build under debug/
+          sha256sum android-app/native/build/outputs/apk/*/*.apk | tee apk-sha.txt
+          stat -c '%n %s bytes' android-app/native/build/outputs/apk/*/*.apk
       - uses: actions/upload-artifact@v4
         with:
           name: alhawy-${{ inputs.version_code || '60224' }}
           path: |
-            android-app/native/build/outputs/apk/debug/*.apk
+            android-app/native/build/outputs/apk/*/*.apk
             apk-sha.txt
           retention-days: 7
           if-no-files-found: error
