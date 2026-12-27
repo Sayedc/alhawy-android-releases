@@ -159,7 +159,12 @@ jobs:
     # neither has anything for an emulator to do.
     if: ${{ inputs.stages != 'none' && inputs.stages != 'build' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # The full list is forty-five stages, and it walks them one after another: about thirteen
+    # minutes of fixed sleeps, sixty-seven screen dumps that each retry up to six times, the boot,
+    # the install and a screencap per step. Sixty minutes cut a full run off at exactly the hour
+    # with the app still being photographed and nothing published, so the ceiling is doubled. A
+    # stage that truly hangs is still bounded, and a partial run stays inside a few minutes.
+    timeout-minutes: 120
     steps:
       - name: Read the private source again for its stage script
         uses: actions/checkout@v4
