@@ -235,14 +235,27 @@ jobs:
       - name: Name the file the way the release wants it
         run: |
           APK="$(find apk -name '*.apk' -type f | head -1)"
-          cp "$APK" "alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
-          sha256sum "alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
-          stat -c '%n %s bytes' "alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
+          # The name says what the file is. A release build published under a name ending in
+          # "-debug" is a trap: it reads as a measuring build to anyone who has both, and the
+          # person who has to install it cannot tell which one he is holding.
+          if [ "${{ inputs.release }}" = "true" ]; then
+            NAME="alhawy-${{ inputs.version_code || '60224' }}.apk"
+          else
+            NAME="alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
+          fi
+          cp "$APK" "$NAME"
+          sha256sum "$NAME"
+          stat -c '%n %s bytes' "$NAME"
       - name: Publish the pre-release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          SUM="$(sha256sum "alhawy-${{ inputs.version_code || '60224' }}-debug.apk" | cut -d' ' -f1)"
+          if [ "${{ inputs.release }}" = "true" ]; then
+            FILE="alhawy-${{ inputs.version_code || '60224' }}.apk"
+          else
+            FILE="alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
+          fi
+          SUM="$(sha256sum "$FILE" | cut -d' ' -f1)"
           NOTES="Built from Sayedc/alhawy-downloader@${{ inputs.source_ref || 'release-60214' }}."
           NOTES="$NOTES"$'\n\n'"sha256: $SUM"
           # What this file was checked by, said exactly. A build-only run compiles and runs the
@@ -263,7 +276,11 @@ jobs:
           else
             TAG="test-$(date -u +%F)-${{ inputs.version_code || '60224' }}"
           fi
-          FILE="alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
+          if [ "${{ inputs.release }}" = "true" ]; then
+            FILE="alhawy-${{ inputs.version_code || '60224' }}.apk"
+          else
+            FILE="alhawy-${{ inputs.version_code || '60224' }}-debug.apk"
+          fi
           # A release for this build may already exist - published by hand while a run was still
           # finishing - so the same command replaces its file instead of failing on the tag.
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
