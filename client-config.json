@@ -69,5 +69,185 @@
     "UC9T6zix8KxSyhqMwwgPS-Tg",
     "UCVBKN2hqUWgaJ5F3Uk7s4Nw",
     "UCmHZncT4xM1wRaDJRW15skw"
+  ],
+  "videoSections": [
+    {
+      "id": "arabic-films",
+      "label": "أفلام عربية",
+      "kind": "film",
+      "minMinutes": 40,
+      "queries": [
+        "فيلم عربي"
+      ]
+    },
+    {
+      "id": "egyptian-films",
+      "label": "أفلام مصرية",
+      "kind": "film",
+      "minMinutes": 40,
+      "queries": [
+        "فيلم مصري"
+      ]
+    },
+    {
+      "id": "foreign-films",
+      "label": "أفلام أجنبية",
+      "kind": "film",
+      "minMinutes": 40,
+      "queries": [
+        "فيلم اجنبي مترجم"
+      ]
+    },
+    {
+      "id": "asian-films",
+      "label": "أفلام آسيوية",
+      "kind": "film",
+      "minMinutes": 40,
+      "queries": [
+        "فيلم اسيوي"
+      ]
+    },
+    {
+      "id": "turkish-films",
+      "label": "أفلام تركية",
+      "kind": "film",
+      "minMinutes": 40,
+      "queries": [
+        "فيلم تركي"
+      ]
+    },
+    {
+      "id": "indian-films",
+      "label": "أفلام هندية",
+      "kind": "film",
+      "minMinutes": 40,
+      "queries": [
+        "فيلم هندي"
+      ]
+    },
+    {
+      "id": "classic-films",
+      "label": "أفلام كلاسيكية",
+      "kind": "film",
+      "minMinutes": 40,
+      "queries": [
+        "فيلم كلاسيكي"
+      ]
+    },
+    {
+      "id": "dubbed-films",
+      "label": "أفلام مدبلجة",
+      "kind": "film",
+      "minMinutes": 40,
+      "queries": [
+        "فيلم مدبلج"
+      ]
+    },
+    {
+      "id": "animation-films",
+      "label": "أفلام أنيميشن",
+      "kind": "film",
+      "minMinutes": 25,
+      "queries": [
+        "فيلم انيميشن"
+      ]
+    },
+    {
+      "id": "arabic-series",
+      "label": "مسلسلات عربية",
+      "kind": "series",
+      "queries": [
+        "مسلسل عربي"
+      ]
+    },
+    {
+      "id": "egyptian-series",
+      "label": "مسلسلات مصرية",
+      "kind": "series",
+      "queries": [
+        "مسلسل مصري"
+      ]
+    },
+    {
+      "id": "turkish-series",
+      "label": "مسلسلات تركية",
+      "kind": "series",
+      "queries": [
+        "مسلسل تركي"
+      ]
+    },
+    {
+      "id": "foreign-series",
+      "label": "مسلسلات أجنبية",
+      "kind": "series",
+      "queries": [
+        "مسلسل اجنبي"
+      ]
+    },
+    {
+      "id": "dubbed-series",
+      "label": "مسلسلات مدبلجة",
+      "kind": "series",
+      "queries": [
+        "مسلسل مدبلج"
+      ]
+    },
+    {
+      "id": "korean-series",
+      "label": "مسلسلات كورية",
+      "kind": "series",
+      "queries": [
+        "مسلسل كوري"
+      ]
+    },
+    {
+      "id": "indian-series",
+      "label": "مسلسلات هندية",
+      "kind": "series",
+      "queries": [
+        "مسلسل هندي"
+      ]
+    },
+    {
+      "id": "cartoon-series",
+      "label": "مسلسلات كرتون",
+      "kind": "series",
+      "queries": [
+        "مسلسل كرتون"
+      ]
+    },
+    {
+      "id": "ramadan-2025",
+      "label": "رمضان ٢٠٢٥",
+      "kind": "series",
+      "queries": [
+        "مسلسلات رمضان 2025"
+      ]
+    },
+    {
+      "id": "plays",
+      "label": "مسرحيات عربية",
+      "kind": "film",
+      "minMinutes": 25,
+      "queries": [
+        "مسرحية عربية"
+      ]
+    },
+    {
+      "id": "wrestling",
+      "label": "مصارعة",
+      "kind": "series",
+      "queries": [
+        "مصارعة wwe"
+      ]
+    },
+    {
+      "id": "tv-programs",
+      "label": "برامج تلفزيونية",
+      "kind": "series",
+      "queries": [
+        "برنامج تلفزيوني"
+      ]
+    }
   ]
 }
