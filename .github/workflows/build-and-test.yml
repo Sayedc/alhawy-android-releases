@@ -350,6 +350,13 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Install the older build, let it find this one, and install it
         uses: reactivecircus/android-emulator-runner@v2
+        # the stage reads the published release twice - once to know what it is updating to, and
+        # again to fetch the same file for the by-hand comparison - so it needs the token here;
+        # without it `gh` answers nothing and the comparison reported "no published release" while
+        # the release was sitting there (run 52193672749, 60554)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         with:
           api-level: 34
           target: google_apis
