@@ -189,6 +189,10 @@ jobs:
           find apk -name '*.apk' -type f -exec stat -c '%n %s bytes' {} +
       - name: Run the app and photograph its screens
         uses: reactivecircus/android-emulator-runner@v2
+        # A healthy tour is 58-60 minutes on these runners and the slowest good one measured was
+        # 76; a hung one used to sit until the job's own 120 ran out, and that hour is his patience.
+        # 100 fails a hang fast and still lets a slow run finish.
+        timeout-minutes: 100
         with:
           api-level: 34
           target: google_apis
@@ -199,6 +203,7 @@ jobs:
           script: bash .github/scripts/emulator-stages.sh apk "${{ inputs.stages }}"
       - name: Keep every screenshot and log, in the private repository
         if: always()
+        timeout-minutes: 10
         env:
           TOKEN: ${{ secrets.ALHAWY_PRIVATE_TOKEN }}
           CODE: ${{ inputs.version_code || '60224' }}
