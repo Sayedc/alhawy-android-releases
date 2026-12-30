@@ -38,10 +38,12 @@
     "UCkRgCHAEPgMdXY2wIw0cvWA",
     "UCoPxT9dSAzhE3cl6-qJ3ykQ",
     "UCMTEnvGqKgU9zY7JFJGyVVA",
-    "UCjo_9nedwjxpPTKJZ3_Q8iQ",
-    "UC-eoxvMc43SbH0MUBKYkBrg",
     "UCFpuqadXaJdIBumC5CfyQeA",
     "UC7RwT7TV2olU9b_iSLP8yLg"
+  ],
+  "ytTurkishDubbedChannels": [
+    "UCjo_9nedwjxpPTKJZ3_Q8iQ",
+    "UC-eoxvMc43SbH0MUBKYkBrg"
   ],
   "ytFilmChannels": [
     "UC6_CF7QS0ZntisrPQuGO7jw"
@@ -247,6 +249,95 @@
       "kind": "series",
       "queries": [
         "برنامج تلفزيوني"
+      ]
+    }
+  ],
+  "videoSections2": [
+    {
+      "id": "arabic-films",
+      "label": "أفلام عربية",
+      "kind": "film",
+      "minMinutes": 40,
+      "sources": [
+        "catalogue-movies"
+      ]
+    },
+    {
+      "id": "classic-films",
+      "label": "أفلام كلاسيكية",
+      "kind": "film",
+      "minMinutes": 40,
+      "sources": [
+        "catalogue-classic"
+      ]
+    },
+    {
+      "id": "animation-films",
+      "label": "أفلام أنيميشن",
+      "kind": "film",
+      "minMinutes": 25,
+      "sources": [
+        "catalogue-animation",
+        "yt-anime"
+      ]
+    },
+    {
+      "id": "arabic-series",
+      "label": "مسلسلات عربية",
+      "kind": "series",
+      "minMinutes": 0,
+      "sources": [
+        "catalogue-series"
+      ]
+    },
+    {
+      "id": "egyptian-series",
+      "label": "مسلسلات مصرية",
+      "kind": "series",
+      "minMinutes": 0,
+      "sources": [
+        "yt-arabic-series"
+      ]
+    },
+    {
+      "id": "cartoon-series",
+      "label": "مسلسلات كرتون",
+      "kind": "series",
+      "minMinutes": 0,
+      "sources": [
+        "catalogue-animation",
+        "yt-anime"
+      ]
+    },
+    {
+      "id": "turkish-series",
+      "label": "مسلسلات تركية",
+      "kind": "series",
+      "minMinutes": 0,
+      "sources": [
+        "yt-turkish"
+      ]
+    },
+    {
+      "id": "dubbed-series",
+      "label": "مسلسلات مدبلجة",
+      "kind": "series",
+      "minMinutes": 0,
+      "sources": [
+        "yt-turkish-dubbed"
+      ]
+    },
+    {
+      "id": "all-films",
+      "label": "كل الأفلام",
+      "kind": "film",
+      "minMinutes": 0,
+      "sources": [
+        "everything"
+      ],
+      "queries": [
+        "أفلام جديدة",
+        "فيلم عربي جديد"
       ]
     }
   ]
