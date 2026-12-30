@@ -27,11 +27,13 @@
     "-234105000",
     "-214009095",
     "-18967347",
-    "-79396904",
     "-233257080",
     "-233994183",
     "-235265660",
-    "-230198618"
+    "-230198618",
+    "-225093482",
+    "-234250221",
+    "-54361599"
   ],
   "shoofAflam": true,
   "ytTurkishChannels": [
@@ -325,6 +327,33 @@
       "minMinutes": 0,
       "sources": [
         "yt-turkish-dubbed"
+      ]
+    },
+    {
+      "id": "ramadan-2025",
+      "label": "رمضان ٢٠٢٥",
+      "kind": "series",
+      "minMinutes": 0,
+      "sources": [
+        "vk-ramadan"
+      ]
+    },
+    {
+      "id": "indian-films",
+      "label": "أفلام هندية",
+      "kind": "film",
+      "minMinutes": 40,
+      "sources": [
+        "vk-indian"
+      ]
+    },
+    {
+      "id": "wrestling",
+      "label": "مصارعة",
+      "kind": "series",
+      "minMinutes": 0,
+      "sources": [
+        "vk-wrestling"
       ]
     },
     {
