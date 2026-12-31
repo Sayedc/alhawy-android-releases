@@ -1,0 +1,141 @@
+name: Alhawy Cinema build
+
+# The cinema app's own build. Nothing of the app lives here either: the source is borrowed from the
+# private repository at the branch named in the dispatch, the unit tests are run from the main app's
+# module, and the cinema flavour of the same sources is compiled, signed and published.
+#
+# It is a file of its own, not a switch inside build-and-test.yml, on purpose: the film app's run is
+# the one he tests every day, and a new input on that workflow would be a change to the road that
+# already works. This road touches nothing of it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: Build number
+        required: false
+        default: '60224'
+      source_ref:
+        description: Branch of Sayedc/alhawy-downloader to build
+        required: false
+        default: 'deliver-60549'
+
+permissions:
+  contents: write
+
+# One build at a time, like the film app's: two gradle runs in one repository fight over the cache
+# and the second one fails on a lock that has nothing to do with the code.
+concurrency:
+  group: alhawy-cinema
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Read the private source at the chosen branch
+        uses: actions/checkout@v4
+        with:
+          repository: Sayedc/alhawy-downloader
+          ref: ${{ inputs.source_ref || 'deliver-60549' }}
+          token: ${{ secrets.ALHAWY_PRIVATE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install the pinned Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      # The same test key the film app carries, so a later sound build installs over this one and
+      # the certificate is one he has already seen.
+      - name: Use the project's own test key
+        env:
+          KEY_B64: ${{ secrets.ALHAWY_DEBUG_KEYSTORE }}
+        run: |
+          if [ -z "$KEY_B64" ]; then
+            echo "ALHAWY_DEBUG_KEYSTORE is empty: a build signed with a fresh key cannot be installed over the last one"
+            exit 1
+          fi
+          KEY="$RUNNER_TEMP/alhawy-debug.keystore"
+          printf '%s' "$KEY_B64" | base64 -d > "$KEY"
+          test -s "$KEY"
+          keytool -list -keystore "$KEY" -storepass android 2>/dev/null | grep -E 'androiddebugkey|SHA256' || true
+          {
+            echo "ALHAWY_DEBUG_KEYSTORE=$KEY"
+            echo "ALHAWY_DEBUG_STORE_PASSWORD=android"
+            echo "ALHAWY_DEBUG_KEY_ALIAS=androiddebugkey"
+            echo "ALHAWY_DEBUG_KEY_PASSWORD=android"
+          } >> "$GITHUB_ENV"
+      - name: Keep Robolectric's runtime jars between runs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.m2/repository/org/robolectric
+            ~/.cache/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('android-app/native/build.gradle') }}
+          restore-keys: robolectric-${{ runner.os }}-
+      # The unit tests live in the main app's module, so they are asked for by name beside the sound
+      # module's release: a build that fails a test is not a build, in either app.
+      - name: Build the cinema app
+        working-directory: android-app
+        env:
+          BUILD: ${{ inputs.version_code || '60224' }}
+        run: |
+          gradle --no-daemon :native:testDebugUnitTest :cinema:assembleRelease \
+            -PalhawyTest=true -PalhawyMinify=true -PappVersionCode="$BUILD"
+      - name: Hash the APK
+        run: |
+          sha256sum android-app/cinema/build/outputs/apk/*/*.apk | tee apk-sha.txt
+          stat -c '%n %s bytes' android-app/cinema/build/outputs/apk/*/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alhawy-cinema-${{ inputs.version_code || '60224' }}
+          path: |
+            android-app/cinema/build/outputs/apk/*/*.apk
+            apk-sha.txt
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: ${{ needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: alhawy-cinema-${{ inputs.version_code || '60224' }}
+          path: apk
+      - name: Name the file the way the release wants it
+        run: |
+          APK="$(find apk -name '*.apk' -type f | head -1)"
+          NAME="alhawy-cinema-${{ inputs.version_code || '60224' }}.apk"
+          cp "$APK" "$NAME"
+          sha256sum "$NAME"
+          stat -c '%n %s bytes' "$NAME"
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          FILE="alhawy-cinema-${{ inputs.version_code || '60224' }}.apk"
+          SUM="$(sha256sum "$FILE" | cut -d' ' -f1)"
+          TAG="cinema-$(date -u +%F)-${{ inputs.version_code || '60224' }}"
+          NOTES="The cinema app, built from Sayedc/alhawy-downloader@${{ inputs.source_ref || 'deliver-60549' }}."
+          NOTES="$NOTES"$'\n\n'"sha256: $SUM"
+          NOTES="$NOTES"$'\n\n'"The app was compiled and its unit tests were run before this file was published. No emulator was started for this build, so no screen was driven or photographed for it: what a device does with this file is not claimed here."
+          NOTES="$NOTES"$'\n\n'"Its id is com.alhawy.cinema, so it installs beside the film app and the sound app and leaves both untouched. It is signed with the same test key."
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$FILE" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$FILE" --repo "$GITHUB_REPOSITORY" --prerelease \
+              --title "Alhawy Cinema ${{ inputs.version_code || '60224' }}" \
+              --notes "$NOTES"
+          fi
