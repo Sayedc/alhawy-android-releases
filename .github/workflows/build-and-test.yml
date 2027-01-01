@@ -38,8 +38,10 @@ jobs:
     # Ten minutes is the normal build. Two runs in a row went past forty and were cut off by this
     # number, and a cut-off build looks exactly like a cancelled one: emulator and publish skipped,
     # nothing published, no failure to read. Sixty gives the slow runs room to finish and still
-    # bounds a hung one.
-    timeout-minutes: 60
+    # bounds a hung one - except on 1 Jan, when a cold cache after the Actions minutes reset took the
+    # build to 56 minutes and the job was cancelled while it was copying the evidence, after
+    # BUILD SUCCESSFUL. Two hours bounds a hung build just as well and lets a cold one land.
+    timeout-minutes: 120
     steps:
       - name: Read the private source at the chosen branch
         uses: actions/checkout@v4
